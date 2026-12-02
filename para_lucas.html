@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Para Lucas — Uma Pequena Jornada das Nossas Memórias</title>
+  <style>
+    :root {
+      --bg-dark: #0b0816;
+      --shell-bg: #1a142d;
+      --shell-border: #3d315c;
+      --accent-pink: #ff5c8a;
+      --accent-gold: #ffd166;
+      --accent-blue: #5ce1e6;
+      --text-light: #fff8f0;
+      --pixel-font: 'Courier New', Courier, monospace;
+      --ui-font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top, #23193b 0%, #090612 100%);
+      color: var(--text-light);
+      font-family: var(--ui-font);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Moldura portátil retrô 16-bit */
+    .arcade-shell {
+      width: 100%;
+      max-width: 860px;
+      height: 100%;
+      max-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px 10px 12px;
+      background: linear-gradient(180deg, #241b3a 0%, #140f24 100%);
+      border: 3px solid var(--shell-border);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    @media (min-width: 640px) {
+      .arcade-shell {
+        height: auto;
+        max-height: 96dvh;
+        border-radius: 22px;
+        padding: 14px 18px 18px;
+      }
+    }
+
+    /* HUD Superior */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px 8px;
+      font-family: var(--pixel-font);
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+    }
+
+    @media (min-width: 640px) {
+      .top-bar {
+        font-size: 14px;
+      }
+    }
+
+    .stage-badge {
+      color: var(--accent-gold);
+      text-shadow: 2px 2px 0 #000;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .memory-counter {
+      background: rgba(0, 0, 0, 0.52);
+      border: 2px solid #4d3e73;
+      border-radius: 8px;
+      padding: 4px 9px;
+      color: #ff9ebb;
+      font-size: 12px;
+    }
+
+    .sound-btn {
+      background: #2f244a;
+      color: #fff;
+      border: 2px solid #5e4b8c;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-family: var(--pixel-font);
+      font-weight: 800;
+      font-size: 11px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #140f21;
+      transition: transform 0.08s;
+    }
+
+    .sound-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #140f21;
+    }
+
+    /* Tela do Jogo */
+    .screen-bezel {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 210px;
+      background: #090710;
+      border: 4px solid #0d0a16;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.85), 0 0 0 2px #473969;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (min-width: 640px) {
+      .screen-bezel {
+        flex: none;
+        aspect-ratio: 16 / 9;
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Overlays dentro da tela */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 10;
+      background: rgba(10, 7, 20, 0.45);
+    }
+
+    .overlay.hidden {
+      display: none !important;
+    }
+
+    /* Tela Inicial */
+    .title-card {
+      text-align: center;
+      background: rgba(19, 14, 34, 0.88);
+      border: 3px solid var(--accent-gold);
+      border-radius: 16px;
+      padding: 16px 20px;
+      max-width: 92%;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), 0 0 24px rgba(255, 209, 102, 0.25);
+    }
+
+    .game-title {
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: clamp(22px, 5vw, 34px);
+      line-height: 1.2;
+      background: linear-gradient(180deg, #ffd166 0%, #ff7aa2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(2px 2px 0 #1b0e24);
+      margin: 0 0 6px;
+      letter-spacing: 1.5px;
+    }
+
+    .game-subtitle {
+      font-family: var(--pixel-font);
+      font-weight: 700;
+      font-size: clamp(11px, 2.5vw, 14px);
+      color: #ffe8a3;
+      margin: 0 0 10px;
+      line-height: 1.4;
+    }
+
+    .controls-hint {
+      font-size: 13px;
+      color: #e2daf5;
+      margin: 0 0 14px;
+      line-height: 1.45;
+    }
+
+    .pixel-btn {
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: 14px;
+      letter-spacing: 0.6px;
+      color: #fff;
+      background: linear-gradient(180deg, #ff6b95 0%, #d93867 100%);
+      border: 3px solid #ffd166;
+      border-radius: 12px;
+      padding: 11px 24px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #7a1635, 0 8px 20px rgba(255, 92, 138, 0.4);
+      transition: transform 0.08s;
+    }
+
+    .pixel-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .pixel-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #7a1635;
+    }
+
+    /* Caixa de diálogo retrô ao coletar item */
+    .memory-dialog {
+      background: #181229;
+      border: 3px solid var(--accent-gold);
+      border-radius: 14px;
+      padding: 16px 18px;
+      max-width: 500px;
+      width: 94%;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.88);
+      text-align: center;
+      animation: popIn 0.2s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .memory-tag {
+      display: inline-block;
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: 11px;
+      color: #181229;
+      background: var(--accent-gold);
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+
+    .memory-text {
+      font-family: var(--pixel-font);
+      font-size: clamp(13.5px, 2.8vw, 15.5px);
+      line-height: 1.55;
+      color: #fff8f0;
+      margin: 0 0 16px;
+      font-weight: 700;
+    }
+
+    /* Botão flutuante para reabrir a carta caso o jogador feche para ver a cena */
+    .reopen-letter-bar {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+    }
+
+    .reopen-letter-bar.hidden {
+      display: none !important;
+    }
+
+    /* Modal da Carta Final */
+    .letter-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(11, 8, 20, 0.86);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .letter-overlay.hidden {
+      display: none !important;
+    }
+
+    .letter-card {
+      background: linear-gradient(180deg, #fffaf4 0%, #fff1e6 100%);
+      color: #2b1d2e;
+      border: 4px solid #ff7aa2;
+      border-radius: 18px;
+      max-width: 660px;
+      width: 100%;
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.88), 0 0 32px rgba(255, 122, 162, 0.35);
+      overflow: hidden;
+      animation: popIn 0.28s ease-out;
+    }
+
+    .letter-header {
+      background: linear-gradient(90deg, #ff5c8a 0%, #ff85a1 100%);
+      color: #fff;
+      padding: 14px 20px;
+      text-align: left;
+      border-bottom: 3px solid #e04372;
+      flex-shrink: 0;
+    }
+
+    .letter-header h2 {
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: clamp(18px, 3.6vw, 24px);
+      line-height: 1.3;
+      margin: 0;
+      text-shadow: 2px 2px 0 #9e1f46;
+    }
+
+    .letter-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      font-size: clamp(14.5px, 2.7vw, 16px);
+      line-height: 1.68;
+      color: #2f2033;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .letter-body p {
+      margin: 0 0 14px;
+    }
+
+    .letter-signature {
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 2px dashed #f2b5c8;
+      font-weight: 800;
+      color: #b82956;
+      font-size: 16px;
+      text-align: right;
+    }
+
+    .letter-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      padding: 12px 16px 14px;
+      background: #fae6dc;
+      border-top: 2px solid #f2c6d4;
+      flex-shrink: 0;
+    }
+
+    .letter-btn {
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: 12px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.08s;
+    }
+
+    .letter-btn:active {
+      transform: translateY(2px);
+    }
+
+    .btn-scene {
+      background: #ff4d79;
+      color: #fff;
+      border-color: #ffb3c6;
+      box-shadow: 0 4px 0 #9e1b3e;
+    }
+
+    .btn-replay {
+      background: #3d315b;
+      color: #fff;
+      border-color: #7b68ad;
+      box-shadow: 0 4px 0 #1e1730;
+    }
+
+    /* Controles Touch / Mobile grandes e responsivos */
+    .touch-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 6px 2px;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .dpad-group {
+      display: flex;
+      gap: 12px;
+    }
+
+    .ctrl-btn {
+      background: linear-gradient(180deg, #372c54 0%, #241c38 100%);
+      color: #fff;
+      border: 3px solid #5c4b8a;
+      border-radius: 16px;
+      font-family: var(--pixel-font);
+      font-weight: 900;
+      font-size: 18px;
+      min-width: 72px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #120e1c;
+      touch-action: manipulation;
+    }
+
+    .ctrl-btn.jump-btn {
+      background: linear-gradient(180deg, #ff6b95 0%, #c9325e 100%);
+      border-color: #ffb8cc;
+      box-shadow: 0 5px 0 #6e142f;
+      padding: 0 22px;
+      font-size: 15px;
+    }
+
+    .ctrl-btn.pressed, .ctrl-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #120e1c;
+      filter: brightness(1.15);
+    }
+
+    .desktop-tip {
+      display: none;
+      font-size: 12px;
+      color: #a99cc9;
+      text-align: center;
+    }
+
+    @media (min-width: 768px) {
+      .desktop-tip {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="arcade-shell">
+    <!-- Barra Superior -->
+    <div class="top-bar">
+      <div class="stage-badge" id="stageTitleHud">PARA LUCAS</div>
+      <div class="hud-right">
+        <div class="memory-counter" id="memoryHud">❤️ 0/3</div>
+        <button class="sound-btn" id="soundToggleBtn" type="button">🔊 MÚSICA</button>
+      </div>
+    </div>
+
+    <!-- Tela Pixel Art -->
+    <div class="screen-bezel">
+      <canvas id="gameCanvas" width="640" height="360"></canvas>
+
+      <!-- Botão discreto quando fecha a carta para admirar a cena final -->
+      <div class="reopen-letter-bar hidden" id="reopenLetterBar">
+        <button class="sound-btn" id="reopenLetterBtn" type="button">💌 LER CARTA NOVAMENTE</button>
+      </div>
+
+      <!-- Tela Inicial -->
+      <div class="overlay" id="titleOverlay">
+        <div class="title-card">
+          <h1 class="game-title">PARA LUCAS</h1>
+          <p class="game-subtitle">Uma pequena jornada das nossas memórias</p>
+          <p class="controls-hint">
+            Atravesse nossas lembranças até o Lago do Taboão.<br>
+            Use ◀ ▶ para caminhar e PULAR (ou Espaço) para saltar.
+          </p>
+          <button class="pixel-btn" id="startBtn" type="button">COMEÇAR JORNADA</button>
+        </div>
+      </div>
+
+      <!-- Caixa de Diálogo Retrô de Memória -->
+      <div class="overlay hidden" id="memoryOverlay">
+        <div class="memory-dialog">
+          <div class="memory-tag" id="memoryTag">MEMÓRIA 1</div>
+          <p class="memory-text" id="memoryText"></p>
+          <button class="pixel-btn" id="continueMemoryBtn" type="button">Continuar ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles Táteis / Mobile -->
+    <div class="touch-controls">
+      <div class="dpad-group">
+        <button class="ctrl-btn" id="btnLeft" type="button" aria-label="Esquerda">◀</button>
+        <button class="ctrl-btn" id="btnRight" type="button" aria-label="Direita">▶</button>
+      </div>
+      <div class="desktop-tip">Teclado: Setas / WASD para mover • Espaço / ▲ para pular</div>
+      <button class="ctrl-btn jump-btn" id="btnJump" type="button" aria-label="Pular">PULAR ▲</button>
+    </div>
+  </div>
+
+  <!-- Modal da Carta Final -->
+  <div class="letter-overlay hidden" id="letterOverlay">
+    <div class="letter-card">
+      <div class="letter-header">
+        <h2>Para Lucas,</h2>
+      </div>
+      <div class="letter-body" id="letterBody">
+        <p>1 ano sentindo sua falta, tentando lidar com a saudade e com tudo o que ficou depois de nós.</p>
+        <p>Quero que você saiba que, independentemente do que aconteceu, das palavras que foram ditas ou dos caminhos que a vida nos levou a seguir, meu sentimento continua aqui, firme e verdadeiro. Eu te amo demais, Lucas!</p>
+        <p>Você é o amor da minha vida. É com você que eu me imagino no futuro, construindo uma família, compartilhando sonhos, planos e uma vida inteira. É você quem meu coração escolhe, mesmo diante de todas as dificuldades.</p>
+        <p>Não guardo mágoas, ressentimentos ou rancor. O que existe em mim é um amor imenso, sincero e cheio de carinho por você. Sei que o orgulho, às vezes, fala mais alto, e talvez por isso tantas coisas tenham ficado sem ser ditas. Mas não quero que o orgulho seja maior do que aquilo que ainda sinto.</p>
+        <p>Eu sei que você me pediu para respeitar a sua decisão, e quero que saiba que vou respeitar. Todos os dias, sigo passando por você, fingindo que não te conheço, como se fôssemos dois desconhecidos, quando, na verdade, você é alguém que significa tanto para mim. E não vou mentir, isso me dói. Dói ter que cruzar o seu caminho e agir como se não existisse uma história, como se não existisse tanto amor e tantas lembranças entre nós. Mas, mesmo com toda essa dor, vou respeitar o seu espaço, a sua escolha e a sua decisão. Porque amar você também significa entender que não posso ultrapassar os limites que você estabeleceu.</p>
+        <p>Independentemente do tempo que passe, quero que saiba que meu coração continua aqui. Não sei o que o futuro nos reserva, mas existe algo dentro de mim que me faz acreditar que a nossa história ainda merece uma chance.</p>
+        <p>Eu continuo te esperando, não por não saber seguir em frente, mas porque, no fundo do meu coração, ainda acredito que é você. Você é a pessoa com quem eu queria dividir a vida, e é em você que ainda encontro o meu desejo de futuro.</p>
+        <p>Eu te amo, e esse sentimento continua sendo uma das verdades mais bonitas que carrego comigo. Mesmo de longe, mesmo em silêncio e mesmo tendo que fingir que você é um desconhecido, uma parte de mim ainda te ama como sempre amou.</p>
+        <div class="letter-signature">Com amor, Shirley</div>
+      </div>
+      <div class="letter-actions">
+        <button class="letter-btn btn-scene" id="closeLetterBtn" type="button">Fechar carta e ver a cena</button>
+        <button class="letter-btn btn-replay" id="replayBtn" type="button">Jogar novamente</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ÁUDIO 8-BIT SUAVE (WEB AUDIO API 100% AUTOCONTIDA E PROTEGIDA)
+    // =========================================================================
+    class RetroAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmTimer = null;
+        this.noteIndex = 0;
+        this.currentTrack = null;
+      }
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playTone(freq, duration, type = 'triangle', volume = 0.07, delay = 0) {
+        if (this.muted || !this.ctx || !freq) return;
+        try {
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.03);
+        } catch (e) {}
+      }
+
+      playJump() {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.exponentialRampToValueAtTime(500, now + 0.13);
+          gain.gain.setValueAtTime(0.045, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } catch (e) {}
+      }
+
+      playCollect() {
+        this.playTone(523.25, 0.12, 'triangle', 0.1, 0);
+        this.playTone(659.25, 0.12, 'triangle', 0.1, 0.08);
+        this.playTone(783.99, 0.14, 'triangle', 0.1, 0.16);
+        this.playTone(1046.5, 0.28, 'sine', 0.11, 0.24);
+      }
+
+      playStageClear() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5];
+        notes.forEach((n, i) => {
+          this.playTone(n, i === notes.length - 1 ? 0.35 : 0.12, 'triangle', 0.09, i * 0.11);
+        });
+      }
+
+      playReunion() {
+        const melody = [
+          { f: 523.25, d: 0.22 }, { f: 659.25, d: 0.22 }, { f: 783.99, d: 0.22 },
+          { f: 1046.5, d: 0.45 }, { f: 880.00, d: 0.22 }, { f: 1046.5, d: 0.65 }
+        ];
+        let t = 0;
+        melody.forEach(m => {
+          this.playTone(m.f, m.d, 'sine', 0.11, t);
+          this.playTone(m.f * 0.5, m.d, 'triangle', 0.06, t);
+          t += m.d * 0.92;
+        });
+      }
+
+      startMusic(stageIndex) {
+        if (this.currentTrack === stageIndex && this.bgmTimer) return;
+        this.stopMusic();
+        this.currentTrack = stageIndex;
+        this.noteIndex = 0;
+
+        const tracks = {
+          0: {
+            tempo: 270,
+            notes: [
+              523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46,
+              523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 587.33
+            ],
+            wave: 'triangle'
+          },
+          1: {
+            tempo: 370,
+            notes: [
+              659.25, 0, 587.33, 523.25, 493.88, 0, 440.00, 493.88,
+              523.25, 0, 659.25, 587.33, 493.88, 0, 392.00, 0
+            ],
+            wave: 'sine'
+          },
+          2: {
+            tempo: 350,
+            notes: [
+              523.25, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 659.25,
+              523.25, 783.99, 1046.5, 987.77, 880.00, 783.99, 659.25, 523.25
+            ],
+            wave: 'sine'
+          }
+        };
+
+        const track = tracks[stageIndex] || tracks[0];
+        this.bgmTimer = setInterval(() => {
+          if (!this.muted && this.ctx && this.ctx.state === 'running') {
+            const freq = track.notes[this.noteIndex % track.notes.length];
+            if (freq > 0) {
+              this.playTone(freq, (track.tempo / 1000) * 1.15, track.wave, 0.035);
+            }
+          }
+          this.noteIndex++;
+        }, track.tempo);
+      }
+
+      stopMusic() {
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+        this.currentTrack = null;
+      }
+    }
+
+    const audio = new RetroAudio();
+
+    // =========================================================================
+    // 2. ENGINE PIXEL-ART 16-BIT & SPRITES PERSONALIZADOS
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    const W = 640;
+    const H = 360;
+
+    function px(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function drawPixelHeart(cx, cy, scale = 2, color = '#ff4d79', shine = '#ffc2d4') {
+      const pattern = [
+        '01100110',
+        '11111111',
+        '11111111',
+        '11111111',
+        '01111110',
+        '00111100',
+        '00011000'
+      ];
+      const ox = cx - (8 * scale) / 2;
+      const oy = cy - (7 * scale) / 2;
+      for (let r = 0; r < pattern.length; r++) {
+        for (let c = 0; c < pattern[r].length; c++) {
+          if (pattern[r][c] === '1') {
+            px(ox + c * scale, oy + r * scale, scale, scale, color);
+          }
+        }
+      }
+      px(ox + 1 * scale, oy + 1 * scale, scale, scale, shine);
+    }
+
+    function drawPixelDiscHeart(cx, cy, scale = 2.2) {
+      // Disco brilhante com coração no centro
+      ctx.save();
+      ctx.fillStyle = '#2b2d42';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      drawPixelHeart(cx, cy, scale * 0.75, '#ff4d79', '#ffffff');
+      ctx.restore();
+    }
+
+    function drawPixelStar(cx, cy, scale = 2.2) {
+      const pattern = [
+        '0001000',
+        '0011100',
+        '1111111',
+        '0111110',
+        '0110110',
+        '1000001'
+      ];
+      const ox = cx - (7 * scale) / 2;
+      const oy = cy - (6 * scale) / 2;
+      for (let r = 0; r < pattern.length; r++) {
+        for (let c = 0; c < pattern[r].length; c++) {
+          if (pattern[r][c] === '1') {
+            px(ox + c * scale, oy + r * scale, scale, scale, '#ffd166');
+          }
+        }
+      }
+      px(ox + 3 * scale, oy + 2 * scale, scale, scale, '#fff8d6');
+    }
+
+    // Baleia branca fofa ("Baby Beluga") saltando na água do Lago do Taboão
+    function drawBabyBeluga(cx, cy, scale = 2.4) {
+      const pattern = [
+        '000011111000',
+        '001111111100',
+        '011111111110',
+        '111011111111',
+        '111111111110',
+        '011111111011',
+        '001111100011'
+      ];
+      const ox = cx - (12 * scale) / 2;
+      const oy = cy - (7 * scale) / 2;
+      for (let r = 0; r < pattern.length; r++) {
+        for (let c = 0; c < pattern[r].length; c++) {
+          if (pattern[r][c] === '1') {
+            px(ox + c * scale, oy + r * scale, scale, scale, '#f8fdff');
+          }
+        }
+      }
+      px(ox + 3 * scale, oy + 3 * scale, scale, scale, '#1d1b26'); // olhinho
+      px(ox + 4 * scale, oy + 4 * scale, scale, scale, '#ff8fab'); // bochecha rosada
+      // Esguicho de água fofo no topo
+      px(ox + 6 * scale, oy - 2 * scale, scale, scale * 2, '#bde0fe');
+      px(ox + 5 * scale, oy - 3 * scale, scale, scale, '#e0fbfc');
+      px(ox + 7 * scale, oy - 3 * scale, scale, scale, '#e0fbfc');
+    }
+
+    // Sprite do Lucas:
+    // Fase 1: Chapéu bucket escuro, camiseta branca com correntinha prateada, calça preta com listras brancas nas laterais e cavanhaque
+    // Fases 2 & 3 (e Tela Inicial): Cabelo comprido escuro preso atrás, barba cheia, argolinha no septo, camisa polo cinza do trabalho com detalhe branco/vermelho no bolso, calça jeans azul
+    function drawLucasSprite(x, y, facing, walkFrame, stageIndex) {
+      ctx.save();
+      ctx.translate(Math.round(x + 12), Math.round(y));
+      ctx.scale(facing, 1);
+      const ox = -12;
+      const bob = Math.abs(Math.sin(walkFrame * 0.35)) * 2;
+      const legOffset = Math.sin(walkFrame * 0.35) * 3;
+
+      const skin = '#f2c2a2';
+      const hair = '#231916';
+
+      if (stageIndex === 0) {
+        // Chapéu Bucket escuro
+        px(ox + 5, 1 + bob, 14, 4, '#1b1d26');
+        px(ox + 3, 4 + bob, 18, 2, '#2a2d3b');
+        px(ox + 9, 2 + bob, 5, 1, '#4cc9f0');
+
+        // Rosto e cavanhaque
+        px(ox + 6, 6 + bob, 12, 9, skin);
+        px(ox + 13, 8 + bob, 2, 2, '#1a1412');
+        px(ox + 12, 11 + bob, 5, 1, hair);
+        px(ox + 13, 13 + bob, 4, 2, hair);
+        px(ox + 13, 12 + bob, 3, 1, '#ffffff');
+
+        // Camiseta branca + correntinha prateada
+        px(ox + 5, 15 + bob, 14, 11, '#f7f7f9');
+        px(ox + 3, 16 + bob, 3, 7, '#f7f7f9');
+        px(ox + 18, 16 + bob, 3, 7, '#f7f7f9');
+        px(ox + 3, 22 + bob, 3, 3, skin);
+        px(ox + 18, 22 + bob, 3, 3, skin);
+        px(ox + 9, 16 + bob, 6, 2, '#b8c0cc');
+
+        // Calça preta com listras brancas laterais
+        px(ox + 6, 26, 5, 9 + legOffset, '#15161c');
+        px(ox + 13, 26, 5, 9 - legOffset, '#15161c');
+        px(ox + 7, 26, 1, 8 + legOffset, '#ffffff');
+        px(ox + 14, 26, 1, 8 - legOffset, '#ffffff');
+        px(ox + 5, 34 + legOffset, 7, 2, '#e5e5e5');
+        px(ox + 13, 34 - legOffset, 7, 2, '#e5e5e5');
+      } else {
+        // Cabelo comprido preso atrás + barba cheia + argolinha no septo
+        px(ox + 1, 4 + bob, 5, 7, hair);
+        px(ox + 2, 9 + bob, 4, 5, hair);
+        px(ox + 5, 2 + bob, 13, 4, hair);
+        px(ox + 5, 5 + bob, 3, 7, hair);
+
+        px(ox + 7, 5 + bob, 11, 10, skin);
+        px(ox + 13, 7 + bob, 2, 2, '#1a1412');
+        px(ox + 15, 10 + bob, 1, 1, '#d9e2ec'); // argolinha no septo
+        px(ox + 8, 10 + bob, 2, 5, hair);
+        px(ox + 10, 11 + bob, 8, 4, hair);
+        px(ox + 13, 12 + bob, 3, 1, '#ffffff');
+
+        // Camisa polo cinza do uniforme de trabalho com detalhe branco/vermelho no bolso
+        const polo = '#4c515c';
+        px(ox + 5, 15 + bob, 14, 11, polo);
+        px(ox + 9, 15 + bob, 6, 2, '#383c45');
+        px(ox + 13, 18 + bob, 3, 1, '#ffffff');
+        px(ox + 13, 19 + bob, 3, 1, '#e63956');
+        px(ox + 3, 16 + bob, 3, 6, polo);
+        px(ox + 18, 16 + bob, 3, 6, polo);
+        px(ox + 3, 22 + bob, 3, 3, skin);
+        px(ox + 18, 22 + bob, 3, 3, skin);
+
+        // Calça jeans azul
+        const jeans = '#2b548c';
+        px(ox + 6, 26, 5, 9 + legOffset, jeans);
+        px(ox + 13, 26, 5, 9 - legOffset, jeans);
+        px(ox + 5, 34 + legOffset, 7, 2, '#4a4e57');
+        px(ox + 13, 34 - legOffset, 7, 2, '#4a4e57');
+      }
+
+      ctx.restore();
+    }
+
+    // Sprite da Shirley:
+    // Fase 1: Roupa toda rosa, óculos de armação preta, cabelo escuro liso comprido
+    // Fase 3 / Tela Inicial: Camiseta preta do uniforme de trabalho com manga esquerda vermelha, pequeno logo branco no peito direito e calça preta
+    function drawShirleySprite(x, y, stageIndex, sitting = false) {
+      const ox = Math.round(x);
+      const oy = Math.round(y);
+      const skin = '#f7cdb0';
+      const hair = '#241815';
+
+      // Cabelo escuro liso comprido
+      px(ox + 4, oy + 2, 16, 5, hair);
+      px(ox + 4, oy + 6, 4, 17, hair);
+      px(ox + 16, oy + 6, 4, 17, hair);
+
+      // Rosto e óculos de armação preta
+      px(ox + 7, oy + 6, 10, 9, skin);
+      px(ox + 7, oy + 8, 4, 3, '#111116');
+      px(ox + 12, oy + 8, 4, 3, '#111116');
+      px(ox + 8, oy + 9, 2, 1, '#a8dadc');
+      px(ox + 13, oy + 9, 2, 1, '#a8dadc');
+      px(ox + 11, oy + 9, 1, 1, '#111116');
+      px(ox + 10, oy + 12, 4, 1, '#d94e73');
+
+      if (stageIndex === 0) {
+        // Roupa toda rosa
+        px(ox + 6, oy + 15, 12, 11, '#ff6b9d');
+        px(ox + 4, oy + 16, 2, 6, '#ff6b9d');
+        px(ox + 18, oy + 16, 2, 6, '#ff6b9d');
+        px(ox + 6, oy + 26, 12, 8, '#ff4785');
+        px(ox + 6, oy + 34, 5, 2, '#ffffff');
+        px(ox + 13, oy + 34, 5, 2, '#ffffff');
+      } else {
+        // Camiseta preta do trabalho com logo branco no peito direito e manga esquerda vermelha
+        px(ox + 6, oy + 15, 12, 11, '#1b1c22');
+        px(ox + 7, oy + 18, 3, 1, '#ffffff'); // pequeno logo branco no peito direito
+        px(ox + 4, oy + 16, 2, 6, '#1b1c22');
+        px(ox + 18, oy + 16, 3, 6, '#e63956'); // manga esquerda vermelha
+        px(ox + 4, oy + 22, 2, 3, skin);
+        px(ox + 18, oy + 22, 3, 3, skin);
+
+        if (sitting) {
+          px(ox + 5, oy + 25, 10, 4, '#181920');
+          px(ox + 4, oy + 28, 4, 6, '#181920');
+          px(ox + 2, oy + 33, 5, 2, '#ffffff');
+        } else {
+          px(ox + 7, oy + 26, 4, 8, '#181920');
+          px(ox + 13, oy + 26, 4, 8, '#181920');
+          px(ox + 6, oy + 34, 5, 2, '#ffffff');
+          px(ox + 13, oy + 34, 5, 2, '#ffffff');
+        }
+      }
+    }
+
+    // Shirley pilotando sua moto na estrada noturna (Fase 2)
+    function drawShirleyMotorcycle(x, y, frame) {
+      const ox = Math.round(x);
+      const oy = Math.round(y);
+      const bounce = Math.sin(frame * 0.3) * 1;
+
+      // Farol iluminando o asfalto
+      ctx.save();
+      const grad = ctx.createLinearGradient(ox + 44, oy + 18, ox + 135, oy + 24);
+      grad.addColorStop(0, 'rgba(255, 243, 176, 0.45)');
+      grad.addColorStop(1, 'rgba(255, 243, 176, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(ox + 44, oy + 16);
+      ctx.lineTo(ox + 135, oy + 4);
+      ctx.lineTo(ox + 135, oy + 32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Rodas
+      px(ox + 4, oy + 22, 11, 11, '#111217');
+      px(ox + 7, oy + 25, 5, 5, '#6c757d');
+      px(ox + 32, oy + 22, 11, 11, '#111217');
+      px(ox + 35, oy + 25, 5, 5, '#6c757d');
+
+      // Moto
+      px(ox + 10, oy + 17 + bounce, 26, 7, '#d90429');
+      px(ox + 16, oy + 14 + bounce, 14, 4, '#2b2d42');
+      px(ox + 34, oy + 11 + bounce, 6, 8, '#3a3d4d');
+      px(ox + 40, oy + 14 + bounce, 3, 4, '#fff3b0');
+
+      // Shirley pilotando (cabelo escuro ao vento, capacete aberto/óculos e jaqueta)
+      px(ox + 2, oy + 5 + bounce, 14, 4, '#241815');
+      px(ox + 15, oy + 1 + bounce, 10, 4, '#2b2d42'); // topo capacete
+      px(ox + 16, oy + 4 + bounce, 9, 6, '#f7cdb0'); // rosto
+      px(ox + 21, oy + 5 + bounce, 4, 2, '#111116'); // óculos
+      px(ox + 15, oy + 10 + bounce, 10, 8, '#1b1c22'); // jaqueta
+      px(ox + 22, oy + 11 + bounce, 11, 3, '#e63956'); // braço no guidão
+      px(ox + 17, oy + 17 + bounce, 6, 8, '#2b548c'); // perna
+    }
+
+    // Bandeira / Portal brilhante de fim de fase
+    function drawStageFlagPortal(portal) {
+      if (!portal) return;
+      const sx = portal.x - state.cameraX;
+      const wave = Math.sin(state.frame * 0.1) * 3;
+      const pulse = Math.sin(state.frame * 0.08) * 4;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 209, 102, 0.22)';
+      ctx.beginPath();
+      ctx.arc(sx + 18, portal.y + 30, 30 + pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mastro dourado
+      px(sx + 8, portal.y + 4, 4, 56, '#ffd166');
+      px(sx + 4, portal.y + 56, 12, 4, '#e09f3e');
+
+      // Bandeira rosa/dourada tremulando
+      px(sx + 12, portal.y + 8, 22, 16 + wave * 0.3, '#ff5c8a');
+      px(sx + 12, portal.y + 8, 22, 3, '#ffd166');
+      drawPixelHeart(sx + 23, portal.y + 16, 1.4, '#ffffff', '#ffe5ec');
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 3. DEFINIÇÃO DAS 3 FASES E MEMÓRIAS EXATAS
+    // =========================================================================
+    const STAGES = [
+      {
+        title: 'FASE 1: O COMEÇO SEM FILTRO',
+        worldWidth: 1850,
+        spawn: { x: 60, y: 230 },
+        portal: { x: 1730, y: 220 },
+        platforms: [
+          { x: 0, y: 295, w: 480, h: 65, style: 'party' },
+          { x: 520, y: 260, w: 170, h: 20, style: 'party' },
+          { x: 730, y: 225, w: 190, h: 20, style: 'street' },
+          { x: 960, y: 270, w: 230, h: 90, style: 'street' },
+          { x: 1230, y: 235, w: 170, h: 20, style: 'work' },
+          { x: 1440, y: 280, w: 410, h: 80, style: 'work' }
+        ],
+        memories: [
+          {
+            id: 0,
+            x: 375,
+            y: 250,
+            type: 'disc',
+            tag: 'MEMÓRIA 1 • O ANIVERSÁRIO',
+            text: 'O aniversário do nosso amigo... Foi ali, no meio das luzes e da música, que demos nosso primeiro beijo.'
+          },
+          {
+            id: 1,
+            x: 825,
+            y: 180,
+            type: 'disc',
+            tag: 'MEMÓRIA 2 • A MADRUGADA DIFÍCIL',
+            text: 'Uma semana depois, aquela madrugada difícil, a briga e o orgulho falando alto...'
+          },
+          {
+            id: 2,
+            x: 1540,
+            y: 235,
+            type: 'disc',
+            tag: 'MEMÓRIA 3 • O PERDÃO NO TRABALHO',
+            text: 'Mas naquela mesma noite, nosso amigo me levou até o seu trabalho. Você chorou, pediu desculpas, e ali começamos a nossa história.'
+          }
+        ]
+      },
+      {
+        title: 'FASE 2: UM ANO SOB AS ESTRELAS',
+        worldWidth: 1900,
+        spawn: { x: 60, y: 240 },
+        portal: { x: 1780, y: 210 },
+        platforms: [
+          { x: 0, y: 305, w: 420, h: 55, style: 'night' },
+          { x: 460, y: 265, w: 180, h: 18, style: 'star' },
+          { x: 680, y: 225, w: 190, h: 18, style: 'star' },
+          { x: 910, y: 265, w: 220, h: 18, style: 'star' },
+          { x: 1170, y: 225, w: 190, h: 18, style: 'star' },
+          { x: 1400, y: 190, w: 180, h: 18, style: 'star' },
+          { x: 1620, y: 270, w: 280, h: 90, style: 'night' }
+        ],
+        memories: [
+          {
+            id: 0,
+            x: 550,
+            y: 225,
+            type: 'star',
+            tag: 'MEMÓRIA 1 • NAS NOITES DE MOTO',
+            text: '1 ano longe... Todas as noites em cima da minha moto, olhando para o céu estrelado.'
+          },
+          {
+            id: 1,
+            x: 1020,
+            y: 225,
+            type: 'star',
+            tag: 'MEMÓRIA 2 • PEDIDOS À LUA E A DEUS',
+            text: 'Conversando com a lua e pedindo a Deus em silêncio para você voltar.'
+          },
+          {
+            id: 2,
+            x: 1490,
+            y: 150,
+            type: 'star',
+            tag: 'MEMÓRIA 3 • TODOS OS DIAS',
+            text: 'Não passou um único dia sem que eu pensasse em você.'
+          }
+        ]
+      },
+      {
+        title: 'FASE 3: LAGO DO TABOÃO',
+        worldWidth: 1420,
+        spawn: { x: 60, y: 235 },
+        portal: null,
+        benchX: 1190,
+        benchY: 268,
+        platforms: [
+          { x: 0, y: 280, w: 280, h: 80, style: 'work_path' },
+          { x: 280, y: 292, w: 240, h: 68, style: 'work_path' },
+          { x: 520, y: 304, w: 900, h: 56, style: 'taboao' }
+        ],
+        memories: [
+          {
+            id: 0,
+            x: 890,
+            y: 260,
+            type: 'heart',
+            tag: 'LAGO DO TABOÃO • BRAGANÇA PAULISTA',
+            text: 'Bem aqui, ao lado do nosso trabalho, de frente para o Lago do Taboão... É nesse banquinho que eu te espero, Lucas.'
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 4. ESTADO DO JOGO & CONTROLE DE FLUXO
+    // =========================================================================
+    const state = {
+      mode: 'title', // 'title' | 'playing' | 'memory' | 'reunion_anim' | 'letter'
+      stageIdx: 0,
+      cameraX: 0,
+      frame: 0,
+      lastSafeX: 60,
+      lastSafeY: 220,
+      collectedCount: 0,
+      memoryOpenTime: 0,
+      reunionTimer: 0,
+      whaleJumpPhase: 0,
+      particles: [],
+      starsBg: Array.from({ length: 70 }, () => ({
+        x: Math.random() * 2000,
+        y: Math.random() * 210,
+        size: Math.random() > 0.7 ? 2 : 1,
+        blink: Math.random() * Math.PI * 2
+      })),
+      player: {
+        x: 60,
+        y: 220,
+        w: 24,
+        h: 36,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+        onGround: false,
+        jumpsUsed: 0,
+        jumpLock: false,
+        coyoteTimer: 0,
+        walkFrame: 0
+      },
+      keys: {
+        left: false,
+        right: false,
+        jump: false
+      }
+    };
+
+    const titleOverlay = document.getElementById('titleOverlay');
+    const memoryOverlay = document.getElementById('memoryOverlay');
+    const letterOverlay = document.getElementById('letterOverlay');
+    const reopenLetterBar = document.getElementById('reopenLetterBar');
+    const stageTitleHud = document.getElementById('stageTitleHud');
+    const memoryHud = document.getElementById('memoryHud');
+    const memoryTag = document.getElementById('memoryTag');
+    const memoryText = document.getElementById('memoryText');
+
+    function loadStage(idx) {
+      state.stageIdx = idx;
+      const st = STAGES[idx];
+      state.player.x = st.spawn.x;
+      state.player.y = st.spawn.y;
+      state.player.vx = 0;
+      state.player.vy = 0;
+      state.player.facing = 1;
+      state.player.jumpsUsed = 0;
+      state.lastSafeX = st.spawn.x;
+      state.lastSafeY = st.spawn.y;
+      state.cameraX = 0;
+      state.collectedCount = 0;
+      state.particles = [];
+      st.memories.forEach(m => (m.collected = false));
+      updateHud();
+      audio.startMusic(idx);
+    }
+
+    function updateHud() {
+      if (state.mode === 'title') {
+        stageTitleHud.textContent = 'PARA LUCAS';
+        memoryHud.textContent = '❤️ 0/3';
+        return;
+      }
+      const st = STAGES[state.stageIdx];
+      stageTitleHud.textContent = st.title;
+      const icon = state.stageIdx === 1 ? '⭐' : '❤️';
+      memoryHud.textContent = `${icon} ${state.collectedCount}/${st.memories.length}`;
+    }
+
+    function spawnParticles(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        state.particles.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 4,
+          vy: -Math.random() * 3.5 - 0.5,
+          life: 35 + Math.random() * 20,
+          color
+        });
+      }
+    }
+
+    function openMemoryModal(mem) {
+      state.mode = 'memory';
+      state.memoryOpenTime = performance.now();
+      state.keys.left = false;
+      state.keys.right = false;
+      state.keys.jump = false;
+      memoryTag.textContent = mem.tag;
+      memoryText.textContent = mem.text;
+      memoryOverlay.classList.remove('hidden');
+      audio.playCollect();
+    }
+
+    function closeMemoryModal() {
+      if (state.mode !== 'memory') return;
+      if (performance.now() - state.memoryOpenTime < 300) return;
+      memoryOverlay.classList.add('hidden');
+      state.mode = 'playing';
+    }
+
+    function openLetterModal() {
+      state.mode = 'letter';
+      reopenLetterBar.classList.add('hidden');
+      const letterBody = document.getElementById('letterBody');
+      if (letterBody) letterBody.scrollTop = 0;
+      letterOverlay.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 5. DESENHO DOS CENÁRIOS (TELA INICIAL + 3 FASES)
+    // =========================================================================
+    function drawTitleBackground() {
+      // Fundo noturno estrelado com o Lago do Taboão ao fundo
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#070919');
+      sky.addColorStop(0.55, '#161b3d');
+      sky.addColorStop(1, '#26234a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Estrelas cintilantes
+      state.starsBg.forEach(s => {
+        const sx = s.x % W;
+        const alpha = 0.4 + 0.6 * Math.sin(state.frame * 0.04 + s.blink);
+        ctx.fillStyle = `rgba(255, 248, 220, ${alpha.toFixed(2)})`;
+        ctx.fillRect(sx, s.y, s.size * 2, s.size * 2);
+      });
+
+      // Lua suave refletindo no lago
+      ctx.fillStyle = '#fff1b8';
+      ctx.beginPath();
+      ctx.arc(540, 56, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Montanhas noturnas
+      ctx.fillStyle = '#141a33';
+      ctx.beginPath();
+      ctx.moveTo(0, 220);
+      ctx.quadraticCurveTo(180, 180, 360, 210);
+      ctx.quadraticCurveTo(510, 230, 640, 195);
+      ctx.lineTo(640, 250);
+      ctx.lineTo(0, 250);
+      ctx.closePath();
+      ctx.fill();
+
+      // Lago do Taboão noturno
+      px(0, 225, W, 80, '#183a5e');
+      for (let wy = 232; wy < 292; wy += 12) {
+        const shift = Math.sin(state.frame * 0.03 + wy) * 14;
+        for (let wx = shift; wx < W; wx += 85) {
+          px(wx, wy, 26, 2, '#5ce1e6');
+        }
+      }
+
+      // Mureta branca de balaústres
+      px(0, 274, W, 4, '#dfe6ed');
+      px(0, 298, W, 6, '#cfd8e3');
+      for (let bx = 10; bx < W; bx += 20) {
+        px(bx, 278, 6, 20, '#dfe6ed');
+      }
+
+      // Calçadão
+      px(0, 304, W, 56, '#2d3247');
+      px(0, 304, W, 5, '#4b5270');
+
+      // Sprites de Lucas e Shirley lado a lado na tela inicial
+      drawLucasSprite(68, 268, 1, 0, 2);
+      drawShirleySprite(548, 268, 2, false);
+      const floatY = Math.sin(state.frame * 0.07) * 3;
+      drawPixelHeart(80, 252 + floatY, 1.6, '#ff5c8a', '#fff');
+      drawPixelHeart(560, 252 - floatY, 1.6, '#ff5c8a', '#fff');
+    }
+
+    function drawBackground(st) {
+      const idx = state.stageIdx;
+
+      if (idx === 0) {
+        // FASE 1: Festa de aniversário com luzes coloridas -> Rua à noite
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#1e1136');
+        grad.addColorStop(1, '#120b24');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Luzes coloridas piscando (rosa, azul, verde)
+        const discoColors = [
+          'rgba(255, 77, 148, 0.28)',
+          'rgba(76, 201, 240, 0.28)',
+          'rgba(128, 237, 153, 0.25)'
+        ];
+        for (let i = 0; i < 9; i++) {
+          const lx = ((i * 210 - state.cameraX * 0.4) % 900 + 900) % 900 - 100;
+          const ly = 72 + Math.sin(state.frame * 0.04 + i) * 28;
+          ctx.fillStyle = discoColors[i % discoColors.length];
+          ctx.beginPath();
+          ctx.arc(lx, ly, 48, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Varal e amigos estilizados comemorando ao fundo
+        const bannerOffset = -(state.cameraX * 0.5) % 320;
+        for (let bx = bannerOffset; bx < W + 320; bx += 320) {
+          px(bx, 36, 320, 2, '#5a4b82');
+          const flags = ['#ff5c8a', '#4cc9f0', '#80ed99', '#ffd166'];
+          for (let f = 0; f < 8; f++) {
+            px(bx + 15 + f * 38, 38, 14, 10, flags[f % flags.length]);
+          }
+          drawFriendSilhouette(bx + 85, 268, '#ffbe0b', '#2b2d42');
+          drawFriendSilhouette(bx + 120, 268, '#ffffff', '#3a86ff');
+          drawFriendSilhouette(bx + 155, 268, '#e63946', '#1d3557');
+          drawFriendSilhouette(bx + 190, 268, '#80ed99', '#22223b');
+        }
+      } else if (idx === 1) {
+        // FASE 2: Céu noturno profundo + lua crescente + Shirley pilotando moto ao fundo
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#060817');
+        grad.addColorStop(0.65, '#0f1733');
+        grad.addColorStop(1, '#1a233d');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        state.starsBg.forEach(s => {
+          const sx = ((s.x - state.cameraX * 0.25) % W + W) % W;
+          const alpha = 0.45 + 0.55 * Math.sin(state.frame * 0.05 + s.blink);
+          ctx.fillStyle = `rgba(255, 248, 220, ${alpha.toFixed(2)})`;
+          ctx.fillRect(sx, s.y, s.size * 2, s.size * 2);
+        });
+
+        // Lua crescente brilhante
+        ctx.fillStyle = 'rgba(255, 232, 163, 0.16)';
+        ctx.beginPath();
+        ctx.arc(510, 66, 44, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff1b8';
+        ctx.beginPath();
+        ctx.arc(510, 66, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#080c1f';
+        ctx.beginPath();
+        ctx.arc(519, 60, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Estrada asfaltada ao fundo
+        px(0, 318, W, 42, '#141724');
+        px(0, 316, W, 2, '#3a425e');
+        const dashOffset = -(state.frame * 3 + state.cameraX * 0.6) % 60;
+        for (let dx = dashOffset; dx < W; dx += 60) {
+          px(dx, 336, 26, 3, '#ffd166');
+        }
+
+        // Shirley pilotando sua moto
+        const motoX = ((state.frame * 1.45) % (W + 220)) - 110;
+        drawShirleyMotorcycle(motoX, 286, state.frame);
+      } else {
+        // FASE 3: Caminho ao lado do clube -> Lago do Taboão em Bragança Paulista
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, '#6ec6ff');
+        sky.addColorStop(0.55, '#b8e4ff');
+        sky.addColorStop(1, '#fff3d6');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        // Sol suave do amanhecer
+        ctx.fillStyle = 'rgba(255, 236, 153, 0.38)';
+        ctx.beginPath();
+        ctx.arc(530, 64, 44, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffe680';
+        ctx.beginPath();
+        ctx.arc(530, 64, 22, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Colinas suaves
+        ctx.fillStyle = '#5c9e6e';
+        ctx.beginPath();
+        ctx.moveTo(0, 210);
+        ctx.quadraticCurveTo(180, 175, 360, 205);
+        ctx.quadraticCurveTo(510, 225, 640, 190);
+        ctx.lineTo(640, 260);
+        ctx.lineTo(0, 260);
+        ctx.closePath();
+        ctx.fill();
+
+        // Água azul do Lago do Taboão refletindo o amanhecer
+        px(0, 218, W, 86, '#3b8ec2');
+        for (let wy = 224; wy < 296; wy += 12) {
+          const waveShift = Math.sin(state.frame * 0.04 + wy) * 14 - (state.cameraX * 0.4) % 90;
+          for (let wx = waveShift; wx < W; wx += 90) {
+            px(wx, wy, 28, 2, '#9ce8ff');
+          }
+        }
+
+        // Baleia branca fofa ("Baby Beluga") saltando alegremente na água no reencontro!
+        if (state.mode === 'reunion_anim' || state.mode === 'letter') {
+          const whaleX = 1130 - state.cameraX;
+          const jumpArc = Math.abs(Math.sin(state.frame * 0.065)) * 42;
+          const whaleY = 258 - jumpArc;
+          drawBabyBeluga(whaleX, whaleY, 2.5);
+          // Respingos de água na superfície do lago
+          px(whaleX - 18, 258, 8, 3, '#e0fbfc');
+          px(whaleX + 12, 258, 8, 3, '#e0fbfc');
+        }
+
+        // Árvores verdes na margem do lago
+        const treePositions = [420, 640, 880, 1080, 1320];
+        treePositions.forEach(tx => {
+          const sx = tx - state.cameraX;
+          if (sx > -80 && sx < W + 80) {
+            px(sx + 18, 215, 10, 85, '#5c3d28');
+            px(sx - 6, 172, 58, 36, '#2d7a3e');
+            px(sx + 4, 160, 38, 22, '#43a047');
+            px(sx + 10, 168, 12, 6, '#ffd166');
+          }
+        });
+
+        // Mureta branca de balaústres na beira do Lago do Taboão
+        const railStart = 520 - state.cameraX;
+        if (railStart < W) {
+          const rx = Math.max(0, railStart);
+          px(rx, 272, W - rx, 4, '#f8f9fa');
+          px(rx, 298, W - rx, 6, '#e9ecef');
+          for (let bx = railStart + 8; bx < W + 20; bx += 18) {
+            if (bx >= -10) {
+              px(bx, 276, 6, 22, '#f1f3f5');
+            }
+          }
+        }
+
+        // Caminho inclinado ao lado do clube (gradil metálico preto à esquerda e muro de pedra à direita)
+        const pathX = -state.cameraX;
+        if (pathX + 520 > 0) {
+          // Prédio do clube
+          px(pathX + 10, 145, 130, 135, '#1f242d');
+          px(pathX + 4, 138, 142, 10, '#323946');
+          // Muro de pedra à direita
+          px(pathX + 150, 262, 360, 36, '#8d7b68');
+          px(pathX + 150, 260, 360, 4, '#a4907c');
+          // Gradil metálico preto à esquerda
+          px(pathX + 150, 244, 360, 3, '#181a20');
+          for (let gx = 155; gx < 510; gx += 16) {
+            const slopeY = gx > 280 ? 256 : 244;
+            px(pathX + gx, slopeY, 3, 38, '#181a20');
+          }
+        }
+      }
+    }
+
+    function drawFriendSilhouette(x, y, shirtColor, pantsColor) {
+      const dance = Math.sin(state.frame * 0.1 + x) * 2;
+      px(x + 4, y + dance, 8, 8, '#e0ac8b');
+      px(x + 4, y - 2 + dance, 8, 3, '#1d1a1a');
+      px(x + 2, y + 8 + dance, 12, 11, shirtColor);
+      px(x + 3, y + 19, 4, 9, pantsColor);
+      px(x + 9, y + 19, 4, 9, pantsColor);
+    }
+
+    function drawPlatforms(st) {
+      st.platforms.forEach(p => {
+        const sx = p.x - state.cameraX;
+        if (sx + p.w < -20 || sx > W + 20) return;
+
+        if (p.style === 'party') {
+          px(sx, p.y, p.w, p.h, '#2b1e4a');
+          px(sx, p.y, p.w, 5, '#ff5c8a');
+        } else if (p.style === 'street' || p.style === 'work') {
+          px(sx, p.y, p.w, p.h, '#252836');
+          px(sx, p.y, p.w, 5, '#5c6784');
+        } else if (p.style === 'night') {
+          px(sx, p.y, p.w, p.h, '#161b33');
+          px(sx, p.y, p.w, 5, '#4cc9f0');
+        } else if (p.style === 'star') {
+          px(sx, p.y, p.w, p.h, '#242f59');
+          px(sx, p.y, p.w, 4, '#ffd166');
+        } else if (p.style === 'work_path') {
+          px(sx, p.y, p.w, p.h, '#6c757d');
+          px(sx, p.y, p.w, 5, '#adb5bd');
+        } else if (p.style === 'taboao') {
+          px(sx, p.y, p.w, p.h, '#4a7c59');
+          px(sx, p.y, p.w, 7, '#68b078');
+          px(sx, p.y + 7, p.w, 8, '#ced4da');
+        }
+      });
+    }
+
+    function drawBenchAndShirley(st) {
+      if (state.stageIdx !== 2) return;
+      const bx = st.benchX - state.cameraX;
+      const by = st.benchY;
+
+      // Banquinho de madeira virado para o Lago do Taboão
+      px(bx, by + 12, 54, 5, '#8d5524');
+      px(bx, by + 20, 54, 5, '#a4642c');
+      px(bx + 5, by + 8, 4, 28, '#2b2d42');
+      px(bx + 45, by + 8, 4, 28, '#2b2d42');
+
+      // Shirley sentada esperando no banquinho
+      drawShirleySprite(bx + 26, by - 4, 2, true);
+
+      // Coração flutuando sobre ela
+      const floatY = Math.sin(state.frame * 0.07) * 4;
+      drawPixelHeart(bx + 38, by - 22 + floatY, 1.8, '#ff4d79', '#fff');
+
+      // Corações subindo quando Lucas encosta nela
+      if (state.mode === 'reunion_anim' || state.mode === 'letter') {
+        drawPixelHeart(bx + 6, by - 34 - floatY, 2.2, '#ff5c8a', '#fff');
+        drawPixelHeart(bx + 26, by - 48 + floatY, 2.5, '#ff4d79', '#fff');
+        drawPixelHeart(bx + 48, by - 32 - floatY, 2.2, '#ffd166', '#fff');
+      }
+    }
+
+    // =========================================================================
+    // 6. LOOP PRINCIPAL DE ATUALIZAÇÃO E RENDERIZAÇÃO
+    // =========================================================================
+    function update() {
+      state.frame++;
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += 0.12;
+        pt.life--;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+
+      if (state.mode === 'reunion_anim') {
+        state.reunionTimer++;
+        if (state.reunionTimer % 9 === 0) {
+          const st = STAGES[2];
+          spawnParticles(st.benchX + 24, st.benchY - 15, '#ff5c8a', 6);
+        }
+        if (state.reunionTimer >= 95) {
+          openLetterModal();
+        }
+        return;
+      }
+
+      if (state.mode !== 'playing') return;
+
+      const st = STAGES[state.stageIdx];
+      const p = state.player;
+
+      const speed = 3.2;
+      if (state.keys.left) {
+        p.vx = -speed;
+        p.facing = -1;
+        p.walkFrame++;
+      } else if (state.keys.right) {
+        p.vx = speed;
+        p.facing = 1;
+        p.walkFrame++;
+      } else {
+        p.vx *= 0.72;
+        if (Math.abs(p.vx) < 0.1) p.vx = 0;
+        p.walkFrame = 0;
+      }
+
+      if (p.onGround) {
+        p.coyoteTimer = 7;
+        p.jumpsUsed = 0;
+      } else if (p.coyoteTimer > 0) {
+        p.coyoteTimer--;
+      }
+
+      // Pulo normal + pulo duplo opcional para máxima fluidez
+      if (state.keys.jump && !p.jumpLock) {
+        if (p.coyoteTimer > 0 || p.jumpsUsed < 2) {
+          p.vy = p.coyoteTimer > 0 ? -8.6 : -7.8;
+          p.onGround = false;
+          p.coyoteTimer = 0;
+          p.jumpsUsed++;
+          p.jumpLock = true;
+          audio.playJump();
+          if (p.jumpsUsed === 2) {
+            spawnParticles(p.x + 12, p.y + 34, '#ffc2d4', 6);
+          }
+        }
+      }
+      if (!state.keys.jump) {
+        p.jumpLock = false;
+      }
+
+      p.vy += 0.42;
+      if (p.vy > 10) p.vy = 10;
+
+      p.x += p.vx;
+      if (p.x < 10) p.x = 10;
+      if (p.x > st.worldWidth - p.w - 10) p.x = st.worldWidth - p.w - 10;
+
+      const prevBottom = p.y + p.h;
+      p.y += p.vy;
+      p.onGround = false;
+
+      for (const plat of st.platforms) {
+        const withinX = p.x + p.w - 4 > plat.x && p.x + 4 < plat.x + plat.w;
+        if (withinX && p.vy >= 0 && prevBottom <= plat.y + 10 && p.y + p.h >= plat.y) {
+          p.y = plat.y - p.h;
+          p.vy = 0;
+          p.onGround = true;
+          if (plat.w >= 110) {
+            state.lastSafeX = Math.max(plat.x + 16, Math.min(p.x, plat.x + plat.w - 40));
+            state.lastSafeY = plat.y - p.h - 4;
+          }
+        }
+      }
+
+      // Se cair em algum buraco, reaparece instantaneamente na plataforma anterior
+      if (p.y > H + 25) {
+        p.x = state.lastSafeX;
+        p.y = state.lastSafeY;
+        p.vx = 0;
+        p.vy = 0;
+        p.jumpsUsed = 0;
+        spawnParticles(p.x + 12, p.y + 18, '#ffd166', 10);
+      }
+
+      // Câmera suave
+      const targetCam = p.x - W * 0.36;
+      const maxCam = Math.max(0, st.worldWidth - W);
+      state.cameraX += (Math.max(0, Math.min(targetCam, maxCam)) - state.cameraX) * 0.12;
+
+      // Coleta de itens de memória
+      for (const mem of st.memories) {
+        if (mem.collected) continue;
+        const dx = (p.x + p.w / 2) - mem.x;
+        const dy = (p.y + p.h / 2) - mem.y;
+        if (Math.hypot(dx, dy) < 28) {
+          mem.collected = true;
+          state.collectedCount++;
+          updateHud();
+          spawnParticles(mem.x, mem.y, mem.type === 'star' ? '#ffd166' : '#ff5c8a', 18);
+          openMemoryModal(mem);
+          return;
+        }
+      }
+
+      // Portal/bandeira brilhante de fim de fase (Fases 1 e 2)
+      if (st.portal) {
+        const dx = (p.x + p.w / 2) - (st.portal.x + 18);
+        const dy = (p.y + p.h / 2) - (st.portal.y + 32);
+        if (Math.hypot(dx, dy) < 34) {
+          audio.playStageClear();
+          loadStage(state.stageIdx + 1);
+          return;
+        }
+      }
+
+      // Reencontro com Shirley no banquinho do Lago do Taboão (Fase 3)
+      if (state.stageIdx === 2 && p.x >= st.benchX - 14) {
+        p.x = st.benchX + 4;
+        p.y = st.benchY - 4;
+        p.facing = 1;
+        p.vx = 0;
+        p.vy = 0;
+        state.mode = 'reunion_anim';
+        state.reunionTimer = 0;
+        audio.playReunion();
+        spawnParticles(st.benchX + 24, st.benchY - 10, '#ff4d79', 26);
+      }
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, W, H);
+
+      if (state.mode === 'title') {
+        drawTitleBackground();
+        return;
+      }
+
+      const st = STAGES[state.stageIdx];
+
+      drawBackground(st);
+      drawPlatforms(st);
+      drawStageFlagPortal(st.portal);
+      drawBenchAndShirley(st);
+
+      // Itens coletáveis brilhantes
+      st.memories.forEach((mem, i) => {
+        if (mem.collected) return;
+        const bob = Math.sin(state.frame * 0.08 + i) * 4;
+        const sx = mem.x - state.cameraX;
+        if (sx < -30 || sx > W + 30) return;
+
+        ctx.fillStyle = mem.type === 'star' ? 'rgba(255, 209, 102, 0.25)' : 'rgba(255, 92, 138, 0.25)';
+        ctx.beginPath();
+        ctx.arc(sx, mem.y + bob, 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (mem.type === 'star') {
+          drawPixelStar(sx, mem.y + bob, 2.5);
+        } else if (mem.type === 'disc') {
+          drawPixelDiscHeart(sx, mem.y + bob, 2.2);
+        } else {
+          drawPixelHeart(sx, mem.y + bob, 2.3, '#ff4d79', '#fff');
+        }
+      });
+
+      // Lucas
+      const p = state.player;
+      drawLucasSprite(p.x - state.cameraX, p.y, p.facing, p.walkFrame, state.stageIdx);
+
+      // Partículas
+      state.particles.forEach(pt => {
+        px(pt.x - state.cameraX, pt.y, 3, 3, pt.color);
+      });
+    }
+
+    function gameLoop() {
+      update();
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // =========================================================================
+    // 7. CONTROLES (TECLADO + BOTÕES TÁTEIS RESPONSIVOS)
+    // =========================================================================
+    window.addEventListener('keydown', e => {
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) state.keys.left = true;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) state.keys.right = true;
+      if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) {
+        if (state.mode === 'memory') {
+          e.preventDefault();
+          closeMemoryModal();
+          return;
+        }
+        state.keys.jump = true;
+      }
+      if (e.code === 'Enter' && state.mode === 'memory') {
+        e.preventDefault();
+        closeMemoryModal();
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) state.keys.left = false;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) state.keys.right = false;
+      if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) state.keys.jump = false;
+    });
+
+    function bindHoldButton(btnId, keyName) {
+      const btn = document.getElementById(btnId);
+      const press = e => {
+        e.preventDefault();
+        audio.init();
+        state.keys[keyName] = true;
+        btn.classList.add('pressed');
+      };
+      const release = e => {
+        e.preventDefault();
+        state.keys[keyName] = false;
+        btn.classList.remove('pressed');
+      };
+
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('touchstart', press, { passive: false });
+      btn.addEventListener('touchend', release, { passive: false });
+      btn.addEventListener('touchcancel', release, { passive: false });
+    }
+
+    bindHoldButton('btnLeft', 'left');
+    bindHoldButton('btnRight', 'right');
+    bindHoldButton('btnJump', 'jump');
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+      audio.init();
+      titleOverlay.classList.add('hidden');
+      state.mode = 'playing';
+      loadStage(0);
+    });
+
+    document.getElementById('continueMemoryBtn').addEventListener('click', () => {
+      closeMemoryModal();
+    });
+
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    soundToggleBtn.addEventListener('click', () => {
+      audio.init();
+      const muted = audio.toggleMute();
+      soundToggleBtn.textContent = muted ? '🔇 MUDO' : '🔊 MÚSICA';
+    });
+
+    document.getElementById('closeLetterBtn').addEventListener('click', () => {
+      letterOverlay.classList.add('hidden');
+      reopenLetterBar.classList.remove('hidden');
+    });
+
+    document.getElementById('reopenLetterBtn').addEventListener('click', () => {
+      openLetterModal();
+    });
+
+    document.getElementById('replayBtn').addEventListener('click', () => {
+      letterOverlay.classList.add('hidden');
+      reopenLetterBar.classList.add('hidden');
+      titleOverlay.classList.remove('hidden');
+      state.mode = 'title';
+      updateHud();
+      audio.stopMusic();
+    });
+
+    // Inicia o loop de renderização imediatamente
+    updateHud();
+    gameLoop();
+  </script>
+</body>
+</html>
